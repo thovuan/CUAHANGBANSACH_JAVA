@@ -1,5 +1,10 @@
 package com.cuahangbansach.cuahangbansach_java.Service;
 
+import com.cuahangbansach.cuahangbansach_java.Model.KHACH;
+import com.cuahangbansach.cuahangbansach_java.Model.THE;
+import com.cuahangbansach.cuahangbansach_java.Repository.CardRepository;
+import com.cuahangbansach.cuahangbansach_java.Repository.PromotionRepository;
+
 import com.cuahangbansach.cuahangbansach_java.Model.CHITIETDATHANG;
 import com.cuahangbansach.cuahangbansach_java.Model.PHIEUMUAHANG;
 import com.cuahangbansach.cuahangbansach_java.Model.SACH;
@@ -28,11 +33,20 @@ public class ShoppingCartService {
     private DetailSCRepository scRepository;
 
     @Autowired
+    private PromotionRepository promotionRepository;
+
+    @Autowired
+    private CardRepository cardRepository;
+
+    @Autowired
     EntityManager entityManager;
+
 
     public List<PHIEUMUAHANG> GetList() {
         return shoppingCartRepository.findAll();
     }
+
+    public List<CHITIETDATHANG> GetSCList() {return scRepository.findAll();}
 
     public List<List<Object>> CartRevenue() {
         List<List<Object>> data = new ArrayList<>();
@@ -65,9 +79,8 @@ public class ShoppingCartService {
 
     public PHIEUMUAHANG GetSCDetail(String id) {
         PHIEUMUAHANG pmh = shoppingCartRepository.GetPMHById(id);
-        pmh.dsSach = new ArrayList<SACH>();
-
         if (pmh != null) {
+            pmh.dsSach = new ArrayList<SACH>();
             List<CHITIETDATHANG> ctdh = scRepository.GetListDHId(pmh.getMaphieumuahang());
 
             for(CHITIETDATHANG dh : ctdh) {
@@ -103,28 +116,68 @@ public class ShoppingCartService {
         return shoppingCartRepository.save(phieumuahang);
     }
 
-    public void Add(CHITIETDATHANG chitietdathang) {
-        scRepository.save(chitietdathang);
-        //return chitietdathang;
-    }
-
-    public void Update(CHITIETDATHANG chitietdathang) {
-        scRepository.save(chitietdathang);
-    }
-
+    //dat so luong cua 1 cuon sach trong don va tinh lai tong tien
     @Transactional
-    public void UpdateCTDH(CHITIETDATHANG chitietdathang) {
-
-        entityManager.merge(chitietdathang);
-        //scRepository.save(chitietdathang);
+    public void SetBookQuantity(String DHId, String HonId, int sl) {
+        if (sl < 1) throw new IllegalArgumentException("So luong mua phai tu 1");
+        scRepository.SetQuantity(DHId, HonId, sl);
+        shoppingCartRepository.UpdateTotal(DHId);
     }
 
     public void Delete(PHIEUMUAHANG phieumuahang) {
         shoppingCartRepository.delete(phieumuahang);
     }
 
-    public void DeleteBook(CHITIETDATHANG chitietdathang) {
-        scRepository.delete(chitietdathang);
+    @Transactional
+    public void DeleteBook(String DHId, String HonId) {
+        scRepository.DeleteBook(DHId, HonId);
+        shoppingCartRepository.UpdateTotal(DHId);
+    }
+
+    //tinh lai tong tien tu chi tiet don hang (chi ap dung cho don chua xac nhan)
+    public void UpdateTotal(String id) {
+        shoppingCartRepository.UpdateTotal(id);
+    }
+
+    //xac nhan don hang: moi buoc cung thanh cong hoac cung huy
+    @Transactional
+    public PHIEUMUAHANG ConfirmOrder(PHIEUMUAHANG form, String promoCode) {
+        String id = form.getMaphieumuahang();
+        shoppingCartRepository.UpdateTotal(id);
+        if (shoppingCartRepository.MarkConfirmed(id) == 0) {
+            throw new IllegalStateException("Don hang khong ton tai hoac da duoc xac nhan");
+        }
+        PHIEUMUAHANG dh = GetSCDetail(id);
+
+        //ma khuyen mai
+        if (promoCode != null && !promoCode.equals("0")) {
+            if (promotionRepository.UsePromotion(promoCode, dh.getDHTotal()) == 0) {
+                throw new IllegalStateException("Ma khuyen mai khong hop le hoac da het luot");
+            }
+            int discount = promotionRepository.findById(promoCode).orElseThrow().getDiscount();
+            dh.setDHTotal(dh.getDHTotal() * (100 - discount) / 100);
+        }
+        dh.setTinhtrangthanhtoan(form.getTinhtrangthanhtoan());
+
+        //thong tin khach hang
+        KHACH kyaku = dh.getKhach();
+        kyaku.setTenkhachhang(form.getKhach().getTenkhachhang());
+        kyaku.setDiachi(form.getKhach().getDiachi());
+        kyaku.setSdt(form.getKhach().getSdt());
+        kyaku.setEmail(form.getKhach().getEmail());
+
+        //tru kho
+        for (SACH sach : dh.getDsSach()) {
+            if (qlsachService.ql.TakeFromStock(sach.getMasach(), sach.getSoluongmua()) == 0) {
+                throw new IllegalStateException("Khong du so luong sach: " + sach.getMasach());
+            }
+        }
+
+        //tich diem theo so tien thuc tra
+        THE the = cardRepository.findByKHACH(kyaku.getMakhachhang());
+        if (the != null) the.setDiemthe(the.getDiemthe() + (int) (dh.getDHTotal() / 100));
+
+        return dh;
     }
 
     //public boolean

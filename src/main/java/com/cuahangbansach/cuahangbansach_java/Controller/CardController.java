@@ -60,7 +60,7 @@ public class CardController {
         try{
             cardService.Add(the);
             mailSenderService.addCardConfirmMail(khach.getEmail(), "Xác nhận tạo thẻ #"+the.getMathe(), the, khach, "/Identity/Guest/AddCardComplete" );
-            return "redirect:/Identity/Guest/CardDetail";
+            return "redirect:/Identity/Guest/CardDetail/" + khach.getMakhachhang();
 
         }catch(Exception e){
             model.addAttribute("errorMessage", e.getMessage());
@@ -75,7 +75,7 @@ public class CardController {
         if (card != null) {
             try {
                 cardService.Delete(card);
-                return "redirect:/Identity/Guest/CardDetail";
+                return "redirect:/Identity/Guest/CardDetail/" + khach.getMakhachhang();
 
             } catch (Exception e) {model.addAttribute("errorMessage", e.getMessage());
                 return "/Identity/Guest/CardDetail";

@@ -15,19 +15,19 @@ public interface RevenueStatisticsRepository extends JpaRepository<PHIEUMUAHANG,
     @Query(value = "select * from PHIEUMUAHANG", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByAll();
 
-    @Query(value = "select * from PHIEUMUAHANG where year(ngaylap) = :years ", nativeQuery = true)
+    @Query(value = "select * from PHIEUMUAHANG where extract(year from ngaylap) = :years ", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByYear(int years);
 
-    @Query(value = "select * from PHIEUMUAHANG where year(ngaylap) = :years and month(ngaylap) = :months", nativeQuery = true)
+    @Query(value = "select * from PHIEUMUAHANG where extract(year from ngaylap) = :years and extract(month from ngaylap) = :months", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByYearandMonth(int months, int years);
 
-    @Query(value = "select * from PHIEUMUAHANG where year(ngaylap) = :years and month(ngaylap) between :MB and :ME", nativeQuery = true)
+    @Query(value = "select * from PHIEUMUAHANG where extract(year from ngaylap) = :years and extract(month from ngaylap) between :MB and :ME", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByMonth(int years, int MB, int ME);
 
-    @Query(value = "select * from PHIEUMUAHANG where date(ngaylap) between :DB and :DE", nativeQuery = true)
+    @Query(value = "select * from PHIEUMUAHANG where extract(day from ngaylap) between :DB and :DE", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByDayBE(int DB, int DE);
 
-    @Query(value = "select * from PHIEUMUAHANG where year(ngaylap) = :years and month(ngaylap) = :months and day(ngaylap) = :days", nativeQuery = true)
+    @Query(value = "select * from PHIEUMUAHANG where extract(year from ngaylap) = :years and extract(month from ngaylap) = :months and extract(day from ngaylap) = :days", nativeQuery = true)
     public List<PHIEUMUAHANG> getRevenueStatisticsByDay(int years,int months, int days);
 
 }

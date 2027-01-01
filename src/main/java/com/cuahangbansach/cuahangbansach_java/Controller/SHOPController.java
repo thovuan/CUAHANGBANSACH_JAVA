@@ -35,7 +35,8 @@ public class SHOPController {
     @GetMapping("/SHOP/Index")
     public String Index(Model model, @RequestParam(name = "bookname", required = false) String bookname, @RequestParam(required = false) String MaTL, @RequestParam(required = false) String MaNXB) {
         //take all book list
-        PHIEUMUAHANG dh = shoppingCartService.GetDH("KH01");
+        KHACH kyaku = (KHACH) httpSession.getAttribute("guest");
+        PHIEUMUAHANG dh = kyaku == null ? null : shoppingCartService.GetDH(kyaku.getMakhachhang());
         httpSession.setAttribute("donhang", dh);
         //return "redirect:/ErrorMe?mess=" + dh.getMaphieumuahang();
         List<SACH> list;
@@ -128,19 +129,8 @@ public class SHOPController {
         }
 
         //tien hanh them sach vao
-        CHITIETDATHANG ct = new CHITIETDATHANG();
-        ct.setMaphieumuahang(shoppingCartService.GetPMHById(pmh.getMaphieumuahang()));
-        ct.setMasach(hon);
-        ct.setSoluongmua(sl);
-        ct.setTinhtranggiao("Chưa giao");
-
-        //model.addAttribute("Error", "Số lượng mua vượt qua số lượng hiện c");
-
         try {
-            shoppingCartService.Add(ct);
-
-            pmh.setDHTotal(pmh.getDHTotal()+(long) sl * hon.getDongia());
-            shoppingCartService.Create(pmh);
+            shoppingCartService.SetBookQuantity(pmh.getMaphieumuahang(), hon.getMasach(), sl);
 
             //return "redirect:/SHOP/Index";
             return "redirect:/SHOP/Index";

@@ -1,19 +1,20 @@
 package com.cuahangbansach.cuahangbansach_java.RestAPI;
 
 import com.cuahangbansach.cuahangbansach_java.Exception.ResourceNotFoundException;
+import com.cuahangbansach.cuahangbansach_java.Model.CHITIETDATHANG;
+import com.cuahangbansach.cuahangbansach_java.Model.PHIEUMUAHANG;
 import com.cuahangbansach.cuahangbansach_java.Model.SACH;
 import com.cuahangbansach.cuahangbansach_java.Repository.QLSACHRepository;
-import com.cuahangbansach.cuahangbansach_java.Service.QLNVService;
-import com.cuahangbansach.cuahangbansach_java.Service.QLNXBService;
-import com.cuahangbansach.cuahangbansach_java.Service.QLSACHService;
-import com.cuahangbansach.cuahangbansach_java.Service.QLTHELOAIService;
+import com.cuahangbansach.cuahangbansach_java.Service.*;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/v1/QLSACH")
 public class QLSACHAPIController {
@@ -22,6 +23,9 @@ public class QLSACHAPIController {
 
     @Autowired
     private QLSACHService qlsachService;
+
+    @Autowired
+    private ShoppingCartService shoppingCartService;
 
     @Autowired
     private QLTHELOAIService qltheloaiService;
@@ -64,4 +68,33 @@ public class QLSACHAPIController {
         SACH book = qlsachService.Create(hon);
         return ResponseEntity.ok(book);
     }
+
+    @PutMapping("/Buy")
+    public ResponseEntity<String> Buy(@RequestBody @Valid CHITIETDATHANG ctdh) {
+        if (ctdh.getMasach() == null || ctdh.getMaphieumuahang() == null) {
+            return ResponseEntity.badRequest().body("Dữ liệu không hợp lệ: Mã sách hoặc mã phiếu mua hàng không tồn tại.");
+        }
+        SACH hon = qlsachService.GetSachById(ctdh.getMasach().getMasach());
+        PHIEUMUAHANG pmh = shoppingCartService.GetPMHById(ctdh.getMaphieumuahang().getMaphieumuahang());
+
+        if (pmh == null) {
+            return ResponseEntity.badRequest().body("Khong tim thay" + pmh);
+        }
+        if (!"Chưa xác nhận".equals(pmh.getTinhtrang())) {
+            return ResponseEntity.badRequest().body("Don hang da duoc xac nhan, khong the them sach");
+        }
+        //tien hanh them sach vao
+        try {
+            shoppingCartService.SetBookQuantity(pmh.getMaphieumuahang(), hon.getMasach(), ctdh.getSoluongmua());
+            return ResponseEntity.ok("Them sach thanh cong");
+
+
+        } catch(Exception ex) {
+            return ResponseEntity.badRequest().body("Loi");
+        }
+        //return null;
+    }
+
+    @GetMapping("/top8seller")
+    public List<SACH> getTop8Seller(){return qlsachService.Top8BookSeller();}
 }

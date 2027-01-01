@@ -2,8 +2,10 @@ package com.cuahangbansach.cuahangbansach_java.RestAPI;
 
 import com.cuahangbansach.cuahangbansach_java.Exception.ResourceNotFoundException;
 import com.cuahangbansach.cuahangbansach_java.Model.NXB;
+import com.cuahangbansach.cuahangbansach_java.Model.SACH;
 import com.cuahangbansach.cuahangbansach_java.Repository.QLNXBRepository;
 import com.cuahangbansach.cuahangbansach_java.Service.QLNXBService;
+import com.cuahangbansach.cuahangbansach_java.Service.QLSACHService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,9 +22,18 @@ public class QLNXBAPIController {
     @Autowired
     private QLNXBService qlnxbService;
 
+    @Autowired
+    private QLSACHService qlsachService;
+
+
     @GetMapping
     public List<NXB> GetList() {
         return qlnxbService.GetList();
+    }
+
+    @GetMapping("/getSACHbyNXB/{id}")
+    public List<SACH> getSachbyNXB(@PathVariable String id) {
+        return qlsachService.getSACHbyMaNXB(id);
     }
 
     @GetMapping("/{id}")

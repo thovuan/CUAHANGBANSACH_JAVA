@@ -1,4 +1,5 @@
 package com.cuahangbansach.cuahangbansach_java.Model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -46,10 +47,12 @@ public class KHACH {
     private String matkhau;
 
     @Transient
+    //@JsonIgnore
     private String retypedpass;
 
     @OneToMany(mappedBy = "makhachhang", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     //@Transient
+    @JsonIgnore
     private List<Blog> blogs;
 
 }

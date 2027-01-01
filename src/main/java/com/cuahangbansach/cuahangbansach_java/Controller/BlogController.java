@@ -112,7 +112,7 @@ public class BlogController {
                 Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
 
-            } catch (IOException _) {
+            } catch (IOException ex) {
                 model.addAttribute("errorMessage", "Loi cập nhật ảnh");
                 return "/About/Blog/WriteBlog";
             }

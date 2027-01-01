@@ -155,15 +155,15 @@ public class GuestIdentityController {
                 //cap nhat anh vao
                 String uploadDir = "./src/main/resources/static/GuestAvatar/" + saveguest.getMakhachhang();
                 Path uploadPath =  Paths.get(uploadDir);
-                if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
+                if (!fileName.isEmpty() && !Files.exists(uploadPath)) Files.createDirectories(uploadPath);
 
                 try (InputStream inputStream = multipartFile.getInputStream()){
                     Path filePath = uploadPath.resolve(fileName);
                     System.out.println(filePath.toFile().getAbsolutePath());
-                    Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+                    if (!fileName.isEmpty()) Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
 
-                } catch (IOException _) {
+                } catch (IOException ex) {
                     model.addAttribute("errorMessage", "Lỗi thêm ảnh đại diện");
                     return "/Identity/Guest/NewUser";
                 }
@@ -203,8 +203,7 @@ public class GuestIdentityController {
                     Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
                     return "redirect:/Identity/Guest/GuestInformation";
-
-                } catch (IOException _) {
+                } catch (IOException ex) {
                     model.addAttribute("errorMessage", "Lỗi thêm ảnh đại diện");
                     return "/Identity/Guest/Information";
                 }
@@ -264,7 +263,7 @@ public class GuestIdentityController {
             //them anh
             String fileName = StringUtils.cleanPath(multipartFile.getOriginalFilename());
             //System.out.println(fileName);
-            guest.setAvatar(fileName);
+            if (!fileName.isEmpty()) guest.setAvatar(fileName);
 
 
             try {
@@ -273,15 +272,15 @@ public class GuestIdentityController {
                 //cap nhat anh vao
                 String uploadDir = "./src/main/resources/static/GuestAvatar/" + saveguest.getMakhachhang();
                 Path uploadPath =  Paths.get(uploadDir);
-                if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
+                if (!fileName.isEmpty() && !Files.exists(uploadPath)) Files.createDirectories(uploadPath);
 
                 try (InputStream inputStream = multipartFile.getInputStream()){
                     Path filePath = uploadPath.resolve(fileName);
                     System.out.println(filePath.toFile().getAbsolutePath());
-                    Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+                    if (!fileName.isEmpty()) Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
 
-                } catch (IOException _) {
+                } catch (IOException ex) {
                     //return "redirect:/Error/ErrorMe?mess=" + "Lỗi không tìm thấy";
                     model.addAttribute("errorMessage", "Lỗi thêm ảnh đại diện");
                     return "/Identity/Guest/UpdateInformation";

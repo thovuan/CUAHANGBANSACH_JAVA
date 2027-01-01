@@ -108,14 +108,14 @@ public class StaffIdentityController {
 
             String uploadDir = "./src/main/resources/static/StaffAvatar/" + savestaff.getManhanvien();
             Path uploadPath =  Paths.get(uploadDir);
-            if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
+            if (!fileName.isEmpty() && !Files.exists(uploadPath)) Files.createDirectories(uploadPath);
 
             try (InputStream inputStream = multipartFile.getInputStream()){
                 Path filePath = uploadPath.resolve(fileName);
                 System.out.println(filePath.toFile().getAbsolutePath());
-                Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+                if (!fileName.isEmpty()) Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            } catch (IOException _) {
+            } catch (IOException ex) {
                 return "redirect:/Error/ErrorMe?mess=" + "Lỗi không tìm thấy";
             }
 
@@ -151,7 +151,7 @@ public class StaffIdentityController {
 
                 return "redirect:/Identity/Admin/StaffInformation";
 
-            } catch (IOException _) {
+            } catch (IOException ex) {
                 model.addAttribute("errorMessage", "Lỗi thêm ảnh đại diện");
                 return "/Identity/Admin/Information";
             }

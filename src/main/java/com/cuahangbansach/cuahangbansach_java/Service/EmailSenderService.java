@@ -17,9 +17,13 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class EmailSenderService {
+    @Autowired
+    private BackgroundMailService backgroundMailService;
+
        @Autowired
        private JavaMailSender mailSender;
 
@@ -62,45 +66,11 @@ public class EmailSenderService {
            mailSender.send(message);
        }
 
-    public void sendCartConfirmMail(String to, String subject, PHIEUMUAHANG pmh, KHACH guest, String view) throws MessagingException {
-        //tao mimimessage va mimemessagehelper de soan va gui email
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
-        //nhap email nguoi nhan va cc
-        helper.setTo(to);
-        helper.setSubject(subject);
-
-        //goi context de chua du lieu
-        Context context = new Context();
-        context.setVariable("pmh", pmh);
-        context.setVariable("user", guest);
-
-        //thêm danh sach vao
-        String html = templateEngine.process(view, context);
-        helper.setText(html, true);
-
-        mailSender.send(message);
+    public void sendCartConfirmMail(String to, String subject, PHIEUMUAHANG pmh, KHACH guest, String view) {
+        backgroundMailService.send(to, subject, view, Map.of("pmh", pmh, "user", guest));
     }
 
-    public void addCardConfirmMail(String to, String subject, THE the, KHACH guest, String view) throws MessagingException {
-        //tao mimimessage va mimemessagehelper de soan va gui email
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
-        //nhap email nguoi nhan va cc
-        helper.setTo(to);
-        helper.setSubject(subject);
-
-        //goi context de chua du lieu
-        Context context = new Context();
-        context.setVariable("card", the);
-        context.setVariable("guest", guest);
-
-        //thêm danh sach vao
-        String html = templateEngine.process(view, context);
-        helper.setText(html, true);
-
-        mailSender.send(message);
+    public void addCardConfirmMail(String to, String subject, THE the, KHACH guest, String view) {
+        backgroundMailService.send(to, subject, view, Map.of("card", the, "guest", guest));
     }
 }

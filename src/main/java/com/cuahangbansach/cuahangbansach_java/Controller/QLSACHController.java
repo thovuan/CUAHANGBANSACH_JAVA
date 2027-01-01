@@ -136,7 +136,7 @@ public class QLSACHController {
                 Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
 
-            } catch (IOException _) {
+            } catch (IOException ex) {
                 model.addAttribute("errorMessage", "Loi cập nhật ảnh");
                 return "/QLSACH/Create";
             }
@@ -186,7 +186,7 @@ public class QLSACHController {
                 Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
 
 
-            } catch (IOException _) {
+            } catch (IOException ex) {
                 model.addAttribute("errorMessage", "Loi cập nhật ảnh");
                 return "/QLSACH/Edit";
             }
@@ -258,7 +258,7 @@ public class QLSACHController {
 
             return "redirect:/QLSACH/Details";
 
-        } catch (IOException _) {
+        } catch (IOException ex) {
             model.addAttribute("errorMessage", "Loi cập nhật ảnh");
             return "/QLSACH/Index";
         }

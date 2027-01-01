@@ -18,10 +18,10 @@
 
                 <div class="form-horizontal">
                     <h3>XÁC NHẬN thêm vào giỏ hàng?</h3>
-                    <h4 th:text="${SACH.getSach().getTensach()}"></h4>
+                    <h4 th:text="${SACH.getMasach().getTensach()}"></h4>
                     <hr class="colorgraph" />
-                    <input type="text" th:field="${SACH.sach.masach}" readonly="readonly">
-                    <input type="text" th:field="${SACH.phieumuahang.maphieumuahang}" readonly="readonly">
+                    <input type="text" th:field="*{masach.masach}" readonly="readonly">
+                    <input type="text" th:field="*{maphieumuahang.maphieumuahang}" readonly="readonly">
 
                     <div class="form-group">
                         <label for="soluongmua" class="col-sm-4 col-form-label">Số Lượng Mua</label>

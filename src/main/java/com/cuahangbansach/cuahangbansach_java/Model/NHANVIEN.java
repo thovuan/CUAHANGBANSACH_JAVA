@@ -1,5 +1,7 @@
 package com.cuahangbansach.cuahangbansach_java.Model;
 
+import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -15,6 +17,9 @@ import java.util.Set;
 @Getter
 @Setter
 @Table (name="NHANVIEN")
+@JsonIdentityInfo(
+        generator = ObjectIdGenerators.PropertyGenerator.class,
+        property = "manhanvien")
 public class NHANVIEN {
 
     @Id

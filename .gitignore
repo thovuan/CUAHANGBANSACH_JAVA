@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Du lieu that (co thong tin ca nhan) ###
+database/postgresql/data.local.sql
+secrets.properties

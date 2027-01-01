@@ -145,17 +145,9 @@
                             </td>
                             <td th:text="${sach.getThanhtien()}"> VND</td>
                             <td>
-                                <form th:action="@{/ShoppingCart/EditSLBook/{id}(id = ${sach.getMasach()})}" th:object="${sach}">
-                                    <button type="submit" style="color: white; background-color:darkblue;">Edit</button>
-                                </form>
-
-                                <form th:action="@{/SHOP/Detail/{id}(id = ${sach.getMasach()})}" th:object="${sach}">
-                                    <button type="submit" style="color: white; background-color:red;">Details</button>
-                                </form>
-
-                                <form th:action="@{/ShoppingCart/Delete/{id}(id = ${sach.getMasach()})}" th:object="${sach}">
-                                    <button type="submit" style="color: white; background-color:grey;">Delete</button>
-                                </form>
+                                <a th:href="@{/ShoppingCart/EditSLBook/{id}(id = ${sach.getMasach()})}" class="btn" style="color: white; background-color:darkblue;">Edit</a>
+                                <a th:href="@{/SHOP/Detail/{id}(id = ${sach.getMasach()})}" class="btn" style="color: white; background-color:red;">Details</a>
+                                <a th:href="@{/ShoppingCart/DeleteBook/{id}(id = ${sach.getMasach()})}" class="btn" style="color: white; background-color:grey;">Delete</a>
                             </td>
                         </tr>
 
@@ -193,25 +185,18 @@
                     <h3 th:text="${pmh.getDHTotal()}"> VND</h3>
                     <input id="DHTotal" type="hidden" th:field="${pmh.DHTotal}" readonly="readonly">
 
-                    <input id="discountPrice" type="hidden"  readonly="readonly">
-
-                    <input id="totalPrice" type="hidden"  readonly="readonly">
+                    <h3 id="totalPrice"></h3>
                 </div>
 
                 <script>
                     function updatePrices() {
-                        var promoSelect = document.getElementById("promos");
-                        var selectedOption = promoSelect.options[promoSelect.selectedIndex];
-
-                        var discount = parseFloat(selectedOption.getAttribute("data-discount"));
-                        var originalPrice = parseFloat(document.getElementById("DHTotal").innerText);
-
-                        var discountAmount = originalPrice * (discount / 100);
-                        var discountedPrice = originalPrice - discountAmount;
-
-                        document.getElementById("discountPrice").innerText = "Discounted Price: " + discountedPrice.toFixed(2);
-                        document.getElementById("totalPrice").innerText = "Total Price: " + discountedPrice.toFixed(2);
+                        var promoSelect = document.getElementById("promo");
+                        var discount = parseInt(promoSelect.options[promoSelect.selectedIndex].getAttribute("data-discount")) || 0;
+                        var total = parseInt(document.getElementById("DHTotal").value);
+                        document.getElementById("totalPrice").textContent = discount > 0
+                            ? "Sau khuyến mãi: " + Math.floor(total * (100 - discount) / 100) + " VND" : "";
                     }
+                    document.getElementById("promo").addEventListener("change", updatePrices);
                 </script>
 
                 <div class="form-group">
@@ -220,9 +205,7 @@
                     </div>
                 </div>
 
-                <form th:action="@{/ShoppingCart/Index}">
-                    <button type="submit" style="color: white; background-color:grey;">Trở lại</button>
-                </form>
+                <a th:href="@{/ShoppingCart/Index}" class="btn" style="color: white; background-color:grey;">Trở lại</a>
             </form>
         </div>
     </div>

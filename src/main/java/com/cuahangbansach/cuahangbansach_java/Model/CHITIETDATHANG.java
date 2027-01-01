@@ -1,5 +1,8 @@
 package com.cuahangbansach.cuahangbansach_java.Model;
 
+import com.fasterxml.jackson.annotation.JsonIdentityReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -20,11 +23,17 @@ public class CHITIETDATHANG {
     @Id
     @JoinColumn(name="maphieumuahang", referencedColumnName = "maphieumuahang")
     @ManyToOne(fetch = FetchType.EAGER)
+    @JsonIgnoreProperties({"ngaylap", "tinhtrangthanhtoan", "tinhtrang", "chitietDH"})
+    @JsonIdentityReference(alwaysAsId = true)
+    @JsonProperty("maphieumuahang")
     private PHIEUMUAHANG maphieumuahang;
 
     @Id
     @JoinColumn(name="masach", referencedColumnName = "masach")
     @ManyToOne(fetch = FetchType.EAGER)
+    @JsonIgnoreProperties({"manhanvien"})
+    //@JsonIdentityReference(alwaysAsId = true)
+    //@JsonProperty("masach")
     private SACH masach;
 
     @Column(name = "soluongmua")

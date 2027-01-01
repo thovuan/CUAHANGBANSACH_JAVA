@@ -3,16 +3,15 @@ package com.cuahangbansach.cuahangbansach_java.RestAPI;
 import com.cuahangbansach.cuahangbansach_java.Exception.UserPassExistedException;
 import com.cuahangbansach.cuahangbansach_java.Exception.UserPassNotFoundException;
 import com.cuahangbansach.cuahangbansach_java.Model.KHACH;
-import com.cuahangbansach.cuahangbansach_java.Model.PHIEUMUAHANG;
 import com.cuahangbansach.cuahangbansach_java.Service.GuestIdentitySendMailService;
 import com.cuahangbansach.cuahangbansach_java.Service.GuestIdentityService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 @RestController
@@ -24,18 +23,44 @@ public class GuestIdentityAPIController {
     @Autowired
     private GuestIdentitySendMailService guestIdentitySendMailService;
 
+    @GetMapping("/getAll")
+    public List<KHACH> getList() {return guestIdentityService.getList();}
+
     @PostMapping("/Login")
-    public ResponseEntity<String> Login(@RequestBody @Valid KHACH khach) {
+    public ResponseEntity<KHACH> Login(@RequestBody @Valid KHACH khach) {
         KHACH guest = guestIdentityService.FindByGuest(khach.getTendangnhap());
         if (guest != null) {
             if(Objects.equals(guest.getMatkhau(), khach.getMatkhau())) {
-                return ResponseEntity.ok("Login 完了");
+                return ResponseEntity.ok(guest);
             }
             else throw new UserPassNotFoundException("Tai khoan hoac mat khau khong dung");
         }
         else throw new UserPassNotFoundException("Tai khoan hoac mat khau khong dung");
         //return null;
     }
+
+    @PostMapping("/Login2")
+    public ResponseEntity<String> ShinLogin(@RequestBody @Valid KHACH khach) {
+        KHACH guest = guestIdentityService.FindByGuest(khach.getTendangnhap());
+        if (guest != null) {
+            if(Objects.equals(guest.getMatkhau(), khach.getMatkhau())) {
+                return ResponseEntity.ok("Đăng Nhập Thành Công");
+            }
+            else throw new UserPassNotFoundException("Tai khoan hoac mat khau khong dung");
+        }
+        else throw new UserPassNotFoundException("Tai khoan hoac mat khau khong dung");
+        //return null;
+    }
+
+//    @PostMapping("/login")
+//    public ResponseEntity<String> login(@RequestBody KHACH khach) {
+//        boolean success = GuestIdentityService.login(khach.getTendangnhap(), khach.getMatkhau());
+//        if (success) {
+//            return ResponseEntity.ok("Login successful");
+//        } else {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+//        }
+//    }
 
     @PostMapping("/ChangePass")
     public ResponseEntity<String> ChangePass(@RequestBody @Valid KHACH khach) {

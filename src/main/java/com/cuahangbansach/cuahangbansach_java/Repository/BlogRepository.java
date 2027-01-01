@@ -10,12 +10,12 @@ import java.util.List;
 @Repository
 public interface BlogRepository extends JpaRepository<Blog, String> {
 
-    @Query(value = "select * from Blog where year(ngayviet) = :years", nativeQuery = true)
+    @Query(value = "select * from Blog where extract(year from ngayviet) = :years", nativeQuery = true)
     public List<Blog> BlogRevenueByYear(int years);
 
-    @Query(value = "select * from Blog where year(ngayviet) = :years and month(ngayviet) = :months", nativeQuery = true)
+    @Query(value = "select * from Blog where extract(year from ngayviet) = :years and extract(month from ngayviet) = :months", nativeQuery = true)
     public List<Blog> BlogRevenueByYear(int years, int months);
 
-    @Query(value = "select * from Blog where year(ngayviet) = :year and month(ngayviet) between :monthBG and :monthE", nativeQuery = true)
+    @Query(value = "select * from Blog where extract(year from ngayviet) = :year and extract(month from ngayviet) between :monthBG and :monthE", nativeQuery = true)
     public List<Blog> BlogRevenueByYearAndMonth(int year, int monthBG, int monthE);
 }

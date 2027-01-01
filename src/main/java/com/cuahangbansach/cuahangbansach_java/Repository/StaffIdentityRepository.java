@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface StaffIdentityRepository extends JpaRepository<NHANVIEN, String> {
-    @Query(value = "select * from NHANVIEN where tendangnhap = :username", nativeQuery = true)
+    @Query(value = "select * from NHANVIEN where lower(tendangnhap) = lower(:username)", nativeQuery = true)
     public NHANVIEN findByUserName(String username);
 
     @Query(value = "select * from CHITIETCHUCVU where manhanvien = :idnv and (machucvu = 'CV01' or machucvu = :idcv)", nativeQuery = true)

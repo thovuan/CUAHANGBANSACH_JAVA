@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 public class BookComment {
     @Id
     @Column(name = "id")
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @Column (name = "ngaylap")

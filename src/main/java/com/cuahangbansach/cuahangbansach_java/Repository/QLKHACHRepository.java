@@ -15,7 +15,7 @@ public interface QLKHACHRepository extends JpaRepository<KHACH, String> {
     @Query(value = "select * from KHACH where makhachhang = :id", nativeQuery=true)
     public KHACH GetById(String id);
 
-    @Query(value = "select * from KHACH where tenkhachhang like %:name%", nativeQuery=true)
+    @Query(value = "select * from KHACH where lower(tenkhachhang) like lower(concat('%', :name, '%'))", nativeQuery=true)
     public List<KHACH> GetByName(String name);
 
 }

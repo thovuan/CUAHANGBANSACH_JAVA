@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.rmi.RemoteException;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Controller
@@ -111,7 +112,7 @@ public class ShoppingCartController {
         LocalDateTime dt = LocalDateTime.now();
         PHIEUMUAHANG pmh = new PHIEUMUAHANG();
         pmh.setMaphieumuahang("DH" + dt.getYear() + dt.getMonthValue() + dt.getDayOfMonth() + dt.getHour() + dt.getMinute() + dt.getSecond());
-        pmh.setNgaylap(dt);
+        pmh.setNgaylap(OffsetDateTime.now());
         pmh.setTinhtrangthanhtoan("Chưa thanh toán");
         pmh.setTinhtrang("Chưa xác nhận");
         pmh.setKhach(qlkhachService.getKhachById(kyaku.getMakhachhang()));
@@ -132,7 +133,7 @@ public class ShoppingCartController {
         LocalDateTime dt = LocalDateTime.now();
         PHIEUMUAHANG pmh = new PHIEUMUAHANG();
         pmh.setMaphieumuahang("DH" + dt.getYear() + dt.getMonthValue() + dt.getDayOfMonth() + dt.getHour() + dt.getMinute() + dt.getSecond());
-        pmh.setNgaylap(dt);
+        pmh.setNgaylap(OffsetDateTime.now());
         pmh.setTinhtrangthanhtoan("Chưa thanh toán");
         pmh.setTinhtrang("Chưa xác nhận");
         pmh.setKhach(qlkhachService.getKhachById(kyaku.getMakhachhang()));
@@ -150,6 +151,7 @@ public class ShoppingCartController {
     @GetMapping("/ShoppingCart/EditSLBook/{id}")
     public String EditSLBook(Model model, @RequestParam(name = "soluongmua", required = false)CHITIETDATHANG soluongmua, @PathVariable String id) {
         PHIEUMUAHANG pmh = (PHIEUMUAHANG) httpSession.getAttribute("donhang");
+        if (pmh == null) return "redirect:/Error/ErrorMe?mess=" + "Khong thay don hang";
         CHITIETDATHANG ctdh = shoppingCartService.GetCHHById(pmh.getMaphieumuahang(), id);
         if (ctdh!=null) {
 //            CHITIETDATHANG ct = new CHITIETDATHANG();
@@ -181,16 +183,9 @@ public class ShoppingCartController {
             return "redirect:/Error/ErrorMe?mess=" + "So luong mua khong vuot qua so luong hien tai";
         }
 
-        //tien hanh them sach vao
-        CHITIETDATHANG ct = shoppingCartService.GetCHHById(pmh.getMaphieumuahang(), sach.getMasach().getMasach());
-        //ct.setPhieumuahang(shoppingCartService.GetPMHById(pmh.getMaphieumuahang()));
-        //ct.setSach(hon);
-        ct.setSoluongmua(sach.getSoluongmua());
-        //ct.setTinhtranggiao("Chưa giao");
-        //model.addAttribute("Error", "Số lượng mua vượt qua số lượng hiện c");
-
+        //cap nhat so luong
         try {
-            shoppingCartService.UpdateCTDH(ct);
+            shoppingCartService.SetBookQuantity(pmh.getMaphieumuahang(), hon.getMasach(), sach.getSoluongmua());
             //return "redirect:/SHOP/Index";
             return "redirect:/ShoppingCart/MyCart";
 
@@ -215,6 +210,7 @@ public class ShoppingCartController {
 
     @GetMapping("/ShoppingCart/Confirm/{id}")
     public String Confirm(Model model, @PathVariable String id) {
+        shoppingCartService.UpdateTotal(id);
         PHIEUMUAHANG pmh = shoppingCartService.GetSCDetail(id);
         if (pmh == null) {return "redirect:/Error/ErrorMe?mess=" + "Lỗi không tìm thy";}
         List<KHUYENMAI> promo = promotionService.GetSuggetedPromotion(pmh.getDHTotal());
@@ -230,59 +226,10 @@ public class ShoppingCartController {
 
     @PostMapping("/ShoppingCart/Confirm")
     public String CompleteOrder(Model model,@ModelAttribute("promo")KHUYENMAI promo, @ModelAttribute("pmh")PHIEUMUAHANG pmh) {
-        PHIEUMUAHANG dh = shoppingCartService.GetSCDetail(pmh.getMaphieumuahang());
-        if (dh == null) {return "redirect:/ShoppingCart/CreateDH";}
-
-        KHUYENMAI pro = new KHUYENMAI();
-        if (promo.getCode() != "0" ) {
-            pro = promotionService.getById(promo.getCode());
-            pro.setQuantity(pro.getQuantity()-1);
-
-            int temp = (int) dh.getDHTotal()*(1-pro.getDiscount()/100);
-            dh.setDHTotal(temp);
-        }
-
-        //cap nhat trang thai don hang
-        dh.setTinhtrangthanhtoan(pmh.getTinhtrangthanhtoan());
-        dh.setTinhtrang("Xác Nhận");
-
-
-        //cap nhat thong tin khach hang
-        KHACH kyaku = qlkhachService.getKhachById(pmh.getKhach().getMakhachhang());
-        kyaku.setTenkhachhang(pmh.getKhach().getTenkhachhang());
-        kyaku.setDiachi(pmh.getKhach().getDiachi());
-        kyaku.setSdt(pmh.getKhach().getSdt());
-        kyaku.setEmail(pmh.getKhach().getEmail());
-
         try {
-
-            qlkhachService.UpdateKhach(kyaku);
-            shoppingCartService.Create(dh);
-            promotionService.Save(pro);
-
-            for(SACH sach : dh.getDsSach()) {
-                if (sach == null) {return "redirect:/Error/ErrorMe?mess=" +"DSSACH rong";}
-
-                sach.setSoluonghienco((int)sach.getSoluonghienco()-sach.getSoluongmua());
-                //return "redirect:/Error/ErrorMe?mess=" +sach.getSoluonghienco();
-                try {
-                    qlsachService.Create(sach);
-                } catch (Exception ex){
-                    return "redirect:/Error/ErrorMe?mess=" + "Loi CN SL SACH" + ex.getMessage();
-                }
-            }
-
+            PHIEUMUAHANG dh = shoppingCartService.ConfirmOrder(pmh, promo.getCode());
+            KHACH kyaku = dh.getKhach();
             mailSenderService.sendCartConfirmMail(kyaku.getEmail(), "Xác nhận đơn hàng #"+dh.getMaphieumuahang(), dh, kyaku, "ShoppingCart/OrderCompleteMail" );
-
-
-
-            //tich diem
-            THE the = cardService.FindThe(pmh.getKhach().getMakhachhang());
-            if (the!=null) {
-                int temp = (int) pmh.getDHTotal() /100;
-                the.setDiemthe(the.getDiemthe()+temp);
-                cardService.UpdateCardPoint(the);
-            }
 
             httpSession.removeAttribute("donhang");
             return "redirect:/ShoppingCart/OrderComplete";
@@ -302,9 +249,8 @@ public class ShoppingCartController {
         PHIEUMUAHANG dh = (PHIEUMUAHANG) httpSession.getAttribute("donhang");
         //SACH hon = qlsachService.GetSachById(id);
         if (dh != null) {
-            CHITIETDATHANG ct = shoppingCartService.GetCHHById(dh.getMaphieumuahang(), id);
             try {
-                shoppingCartService.DeleteBook(ct);
+                shoppingCartService.DeleteBook(dh.getMaphieumuahang(), id);
                 return "redirect:/ShoppingCart/MyCart";
             } catch (Exception ex) {
                 return "redirect:/Error/ErrorMe?mess=" + ex.getMessage();

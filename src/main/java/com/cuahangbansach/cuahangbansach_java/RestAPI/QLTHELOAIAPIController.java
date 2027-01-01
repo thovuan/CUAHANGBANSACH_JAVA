@@ -1,15 +1,17 @@
 package com.cuahangbansach.cuahangbansach_java.RestAPI;
 
 import com.cuahangbansach.cuahangbansach_java.Exception.ResourceNotFoundException;
+import com.cuahangbansach.cuahangbansach_java.Model.SACH;
 import com.cuahangbansach.cuahangbansach_java.Model.THELOAISACH;
 import com.cuahangbansach.cuahangbansach_java.Repository.QLTHELOAIRepository;
+import com.cuahangbansach.cuahangbansach_java.Service.QLSACHService;
 import com.cuahangbansach.cuahangbansach_java.Service.QLTHELOAIService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/v1/QLTHELOAI")
 public class QLTHELOAIAPIController {
@@ -19,9 +21,17 @@ public class QLTHELOAIAPIController {
     @Autowired
     private QLTHELOAIRepository qltheloaiRepository;
 
+    @Autowired
+    private QLSACHService qlsachService;
+
     @GetMapping
     public List<THELOAISACH> getList() {
         return qltheloaiService.GetAll();
+    }
+
+    @GetMapping("/getbookbyQLTHELOAI/{id}")
+    public List<SACH> getBookList(@PathVariable String id) {
+        return qlsachService.getSACHbyMaTL(id);
     }
 
     @GetMapping("/{id}")

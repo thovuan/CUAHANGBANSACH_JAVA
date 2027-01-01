@@ -18,9 +18,13 @@ import org.thymeleaf.context.Context;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class BlogService {
+    @Autowired
+    private BackgroundMailService backgroundMailService;
+
 
     @Autowired
     private BlogRepository blogRepository;
@@ -49,25 +53,8 @@ public class BlogService {
 
 
 
-    public void sendWriteBlogConfirmMail(String to, String subject, Blog blog, KHACH guest, String view) throws MessagingException {
-        //tao mimimessage va mimemessagehelper de soan va gui email
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
-        //nhap email nguoi nhan va cc
-        helper.setTo(to);
-        helper.setSubject(subject);
-
-        //goi context de chua du lieu
-        Context context = new Context();
-        context.setVariable("blog", blog);
-        context.setVariable("guest", guest);
-
-        //thêm danh sach vao
-        String html = templateEngine.process(view, context);
-        helper.setText(html, true);
-
-        mailSender.send(message);
+    public void sendWriteBlogConfirmMail(String to, String subject, Blog blog, KHACH guest, String view) {
+        backgroundMailService.send(to, subject, view, Map.of("blog", blog, "guest", guest));
     }
 
     public List<Blog> getAll() {
