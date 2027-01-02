@@ -14,7 +14,7 @@ CREATE TABLE NHANVIEN (
     manhanvien varchar(20) NOT NULL,
     tendangnhap varchar(50) NOT NULL,
     tennhanvien varchar(50),
-    matkhau varchar(50) NOT NULL,
+    matkhau varchar(255) NOT NULL,
     email varchar(100),
     avatar varchar(255),
     PRIMARY KEY (manhanvien)
@@ -37,7 +37,8 @@ CREATE TABLE KHACH (
     email varchar(100),
     avatar varchar(255),
     tendangnhap varchar(50),
-    matkhau varchar(20),
+    matkhau varchar(255),
+    googleid varchar(255) UNIQUE,
     PRIMARY KEY (makhachhang)
 );
 

@@ -73,6 +73,8 @@
 
         <input type="submit" value="Đăng Ký Tài Khoản" class="login__button">
 
+        <th:block th:replace="~{/Shared/_GoogleButton :: google('Đăng ký bằng Google')}"></th:block>
+
         <div class="login__register">
             Đã có tài khoản?
             <a th:href="@{/Identity/Guest/Login}" >

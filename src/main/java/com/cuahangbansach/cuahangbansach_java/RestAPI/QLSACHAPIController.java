@@ -19,6 +19,9 @@ import java.util.List;
 @RequestMapping("/api/v1/QLSACH")
 public class QLSACHAPIController {
     @Autowired
+    private AccessService accessService;
+
+    @Autowired
     private QLSACHRepository qlsachRepository;
 
     @Autowired
@@ -76,6 +79,7 @@ public class QLSACHAPIController {
         }
         SACH hon = qlsachService.GetSachById(ctdh.getMasach().getMasach());
         PHIEUMUAHANG pmh = shoppingCartService.GetPMHById(ctdh.getMaphieumuahang().getMaphieumuahang());
+        accessService.requireOrderAccess(pmh);
 
         if (pmh == null) {
             return ResponseEntity.badRequest().body("Khong tim thay" + pmh);

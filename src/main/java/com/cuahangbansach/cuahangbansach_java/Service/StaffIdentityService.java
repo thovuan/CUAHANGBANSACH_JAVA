@@ -17,6 +17,9 @@ import java.util.Set;
 @Service
 public class StaffIdentityService {
     @Autowired
+    private PasswordService passwordService;
+
+    @Autowired
     private StaffIdentityRepository staffIdentityRepository;
 
     public NHANVIEN FindByUserName(String userName) {
@@ -54,7 +57,7 @@ public class StaffIdentityService {
         nv.setTennhanvien(nhanvien.getTennhanvien());
         nv.setEmail(nhanvien.getEmail());
         nv.setTendangnhap(nhanvien.getTendangnhap());
-        nv.setMatkhau(nhanvien.getMatkhau());
+        nv.setMatkhau(passwordService.hash(nhanvien.getMatkhau()));
 
         return staffIdentityRepository.save(nv);
     }

@@ -2,9 +2,13 @@ package com.cuahangbansach.cuahangbansach_java.Controller;
 
 import com.cuahangbansach.cuahangbansach_java.Exception.UserPassExistedException;
 import com.cuahangbansach.cuahangbansach_java.Model.KHACH;
+import com.cuahangbansach.cuahangbansach_java.Model.RawPassword;
 import com.cuahangbansach.cuahangbansach_java.Service.EmailSenderService;
+import com.cuahangbansach.cuahangbansach_java.Service.GoogleLoginService;
 import com.cuahangbansach.cuahangbansach_java.Service.GuestIdentitySendMailService;
 import com.cuahangbansach.cuahangbansach_java.Service.GuestIdentityService;
+import com.cuahangbansach.cuahangbansach_java.Service.PasswordService;
+import com.cuahangbansach.cuahangbansach_java.Service.QLKHACHService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
@@ -14,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -40,6 +45,12 @@ public class GuestIdentityController {
     private GuestIdentitySendMailService guestIdentitySendMailService;
 
     @Autowired
+    private PasswordService passwordService;
+
+    @Autowired
+    private QLKHACHService qlkhachService;
+
+    @Autowired
     private HttpSession httpSession;
 
     @GetMapping("/Identity/Guest/Login")
@@ -57,7 +68,7 @@ public class GuestIdentityController {
 
         KHACH guest = guestIdentityService.FindByGuest(khach.getTendangnhap());
         if (guest != null) {
-            if(Objects.equals(guest.getMatkhau(), khach.getMatkhau())) {
+            if (passwordService.matches(khach.getMatkhau(), guest.getMatkhau())) {
                 //emailSenderService.sendmail(guest.getEmail(), "Login Successfully", "ログイン完了");
                 httpSession.setAttribute("guest", guest);
 
@@ -86,16 +97,16 @@ public class GuestIdentityController {
     }
 
     @PostMapping("/Identity/Guest/ChangePassword")
-    public String ChangePassword(Model model,@RequestBody @Valid @ModelAttribute("user") KHACH khach, BindingResult bindingResult) {
+    public String ChangePassword(Model model,@RequestBody @Validated(RawPassword.class) @ModelAttribute("user") KHACH khach, BindingResult bindingResult) {
 
         if (bindingResult.hasErrors()) {
             return "/Identity/Guest/ChangePassword";
         }
 
         KHACH guest = guestIdentityService.FindByGuest(khach.getTendangnhap());
-        if (guest != null) {
+        if (guest != null && passwordService.matches(khach.getOldpass(), guest.getMatkhau())) {
             if (Objects.equals(khach.getMatkhau(), khach.getRetypedpass())) {
-                guest.setMatkhau(khach.getMatkhau());
+                guest.setMatkhau(passwordService.hash(khach.getMatkhau()));
                 try {
                     guestIdentityService.Save(guest);
                     guestIdentitySendMailService.Register_ChangePassComplete(guest.getEmail(), "Thông báo đã đổi mật khẩu thành công", guest, "Identity/Guest/ChangePasswordComplete");
@@ -114,7 +125,7 @@ public class GuestIdentityController {
         }
         //else throw new RuntimeException("Tai khoan khong trung khop");
         else {
-            model.addAttribute("errorMessage", "Không tìm thấy User");
+            model.addAttribute("errorMessage", "Tài khoản hoặc mật khẩu hiện tại không đúng");
             return "/Identity/Guest/ChangePassword";
         }
     }
@@ -125,10 +136,10 @@ public class GuestIdentityController {
         return "/Identity/Guest/NewUser";
     }
     @PostMapping("/Identity/Guest/Register")
-    public String Register (Model model,@RequestBody @Valid @ModelAttribute("user") KHACH khach, @RequestParam("image") MultipartFile multipartFile, BindingResult bindingResult) {
+    public String Register (Model model,@RequestBody @Validated(RawPassword.class) @ModelAttribute("user") KHACH khach, BindingResult bindingResult, @RequestParam("image") MultipartFile multipartFile) {
 
         if (bindingResult.hasErrors()) {
-            return "forward:/Identity/Guest/NewUser";
+            return "/Identity/Guest/NewUser";
         }
 
         //tim kiem ten tai khoan
@@ -139,7 +150,7 @@ public class GuestIdentityController {
             kyaku.setMakhachhang("KH" + dt.getYear() + dt.getMonthValue() + dt.getDayOfMonth() + dt.getHour() + dt.getMinute() + dt.getSecond());
             kyaku.setTenkhachhang(khach.getTenkhachhang());
             kyaku.setTendangnhap(khach.getTendangnhap());
-            kyaku.setMatkhau(khach.getMatkhau());
+            kyaku.setMatkhau(passwordService.hash(khach.getMatkhau()));
             kyaku.setDiachi(khach.getDiachi());
             kyaku.setSdt(khach.getSdt());
             kyaku.setEmail(khach.getEmail());
@@ -182,7 +193,9 @@ public class GuestIdentityController {
 
     @PostMapping("/Identity/Guest/UploadAvatar")
     public String UploadAvatar(Model model, @RequestParam("image")MultipartFile multipartFile) {
-        KHACH guest = (KHACH) httpSession.getAttribute("guest");
+        // Đọc lại từ database để không ghi đè mật khẩu mới bằng bản cũ trong phiên
+        KHACH guest = currentGuest();
+        if (guest == null) return "redirect:/Identity/Guest/Login";
 
         String fileName = StringUtils.cleanPath(multipartFile.getOriginalFilename());
         //System.out.println(fileName);
@@ -190,6 +203,7 @@ public class GuestIdentityController {
             try {
 
                 KHACH saveguest = guestIdentityService.Save(guest);
+                httpSession.setAttribute("guest", saveguest);
 
                 String uploadDir = "./src/main/resources/static/GuestAvatar/" + saveguest.getMakhachhang();
                 Path uploadPath =  Paths.get(uploadDir);
@@ -236,23 +250,35 @@ public class GuestIdentityController {
         //return "/Identity/Guest/Information";
     }
 
-    @GetMapping("/Identity/Guest/UpdateInformation/{tendangnhap}")
-    public String UpdateInformationForm(Model model, @PathVariable String tendangnhap) {
-        KHACH guest = guestIdentityService.FindByGuest(tendangnhap);
+    // Lấy khách từ phiên đăng nhập, vì tài khoản Google không có tên đăng nhập
+    private KHACH currentGuest() {
+        KHACH guest = (KHACH) httpSession.getAttribute("guest");
+        return guest == null ? null : qlkhachService.getKhachById(guest.getMakhachhang());
+    }
+
+    @GetMapping("/Identity/Guest/UpdateInformation")
+    public String UpdateInformationForm(Model model) {
+        KHACH guest = currentGuest();
         if (guest == null) {
-            return "/Identity/Guest/Information";
+            return "redirect:/Identity/Guest/Login";
         }
-        model.addAttribute("user", guest);
+        KHACH form = new KHACH();
+        form.setTenkhachhang(guest.getTenkhachhang());
+        form.setEmail(guest.getEmail());
+        // Không điền sẵn giá trị tạm để khách nhập thông tin thật
+        if (!GoogleLoginService.TEMP_PHONE.equals(guest.getSdt())) form.setSdt(guest.getSdt());
+        if (!GoogleLoginService.TEMP_ADDRESS.equals(guest.getDiachi())) form.setDiachi(guest.getDiachi());
+        model.addAttribute("user", form);
         return "/Identity/Guest/UpdateInformation";
     }
 
     @PostMapping("/Identity/Guest/UpdateInformation")
-    public String UpdateInformation(Model model,@RequestBody @Valid @ModelAttribute("user")  KHACH khach, @RequestParam(name = "image", required = false) MultipartFile multipartFile, BindingResult bindingResult) {
+    public String UpdateInformation(Model model,@RequestBody @Valid @ModelAttribute("user")  KHACH khach, BindingResult bindingResult, @RequestParam("image") MultipartFile multipartFile) {
         if (bindingResult.hasErrors()) {
-            return "forward:/Identity/Guest/UpdateInformation";
+            return "/Identity/Guest/UpdateInformation";
         }
 
-        KHACH guest = guestIdentityService.FindByGuest(khach.getTendangnhap());
+        KHACH guest = currentGuest();
         if (guest != null) {
             guest.setTenkhachhang(khach.getTenkhachhang());
             //guest.setMatkhau(khach.getMatkhau());
@@ -268,6 +294,7 @@ public class GuestIdentityController {
 
             try {
                 KHACH saveguest = guestIdentityService.Save(guest);
+                httpSession.setAttribute("guest", saveguest);
 
                 //cap nhat anh vao
                 String uploadDir = "./src/main/resources/static/GuestAvatar/" + saveguest.getMakhachhang();

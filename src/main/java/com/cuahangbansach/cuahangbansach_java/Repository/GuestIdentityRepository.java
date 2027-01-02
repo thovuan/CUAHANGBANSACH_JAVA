@@ -12,6 +12,8 @@ public interface GuestIdentityRepository extends JpaRepository<KHACH, String> {
     @Query(value = "select * from KHACH where lower(tendangnhap) = lower(:username)", nativeQuery = true)
     public KHACH GetByUsername(String username);
 
+    Optional<KHACH> findByGoogleid(String googleid);
+
 
     //Optional<KHACH> findByTendangnhap(String username);
 }

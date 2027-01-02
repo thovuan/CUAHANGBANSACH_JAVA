@@ -18,7 +18,10 @@
             <form th:action="@{/Identity/Guest/UpdateInformation}" th:object="${user}" enctype="multipart/form-data" method="post" class="was-validated">
                 <h4>CẬP NHẬT TÀI KHOẢN KHÁCH</h4>
                 <h5>CẬP NHẬT THÔNG TIN</h5>
-                <input type="hidden" th:field="*{tendangnhap}" readonly="readonly">
+
+                <div th:if="${noticeMessage != null}" class="alert alert-info" role="alert">
+                    <span th:text="${noticeMessage}"></span>
+                </div>
 
                 <div th:if="${errorMessage != null}" class="alert alert-danger" role="alert">
                     <span th:text="${errorMessage}"></span>

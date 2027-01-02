@@ -19,6 +19,9 @@ import java.util.List;
 public class ShoppingCartController {
 
     @Autowired
+    private AccessService accessService;
+
+    @Autowired
     private ShoppingCartService shoppingCartService;
 
     @Autowired
@@ -46,7 +49,9 @@ public class ShoppingCartController {
         KHACH kyaku = (KHACH) httpSession.getAttribute("guest");
         List<PHIEUMUAHANG> list;
         if (pmh != null) {
-            list = shoppingCartService.GetList2(pmh);
+            list = shoppingCartService.GetList2(pmh).stream()
+                    .filter(dh -> dh.getKhach() != null && accessService.isGuest(dh.getKhach().getMakhachhang()))
+                    .toList();
             model.addAttribute("SCL", list);
         } else {
             if (kyaku != null) {
@@ -61,6 +66,7 @@ public class ShoppingCartController {
 
     @GetMapping("/ShoppingCart/Details/{id}")
     public String Detail(Model model, @PathVariable String id) {
+        accessService.requireOrderAccess(shoppingCartService.GetPMHById(id));
         PHIEUMUAHANG pmh = shoppingCartService.GetSCDetail(id);
         if (pmh == null) {return "redirect:/Error/ErrorMe?mess=" + "Lỗi không tìm thy";}
 
@@ -200,6 +206,7 @@ public class ShoppingCartController {
     public String DeleteDH(@PathVariable String id, Model model) {
         PHIEUMUAHANG pmh = shoppingCartService.GetPMHById(id);
         if (pmh==null) throw new ResourceNotFoundException("Resource not found: " + id);
+        accessService.requireOrderAccess(pmh);
         try {
             shoppingCartService.Delete(pmh);
             return "redirect:/ShoppingCart/Index";
@@ -210,6 +217,7 @@ public class ShoppingCartController {
 
     @GetMapping("/ShoppingCart/Confirm/{id}")
     public String Confirm(Model model, @PathVariable String id) {
+        accessService.requireOrderAccess(shoppingCartService.GetPMHById(id));
         shoppingCartService.UpdateTotal(id);
         PHIEUMUAHANG pmh = shoppingCartService.GetSCDetail(id);
         if (pmh == null) {return "redirect:/Error/ErrorMe?mess=" + "Lỗi không tìm thy";}
@@ -226,6 +234,8 @@ public class ShoppingCartController {
 
     @PostMapping("/ShoppingCart/Confirm")
     public String CompleteOrder(Model model,@ModelAttribute("promo")KHUYENMAI promo, @ModelAttribute("pmh")PHIEUMUAHANG pmh) {
+        // Xác nhận đơn có cập nhật email của khách, nên chỉ chủ đơn mới được làm
+        accessService.requireOrderAccess(shoppingCartService.GetPMHById(pmh.getMaphieumuahang()));
         try {
             PHIEUMUAHANG dh = shoppingCartService.ConfirmOrder(pmh, promo.getCode());
             KHACH kyaku = dh.getKhach();

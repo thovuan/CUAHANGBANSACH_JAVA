@@ -90,17 +90,40 @@ Nếu không có file dữ liệu, cần tự thêm tối thiểu:
 
 ### 3. Cấu hình
 
-Cấu hình nằm trong [`application.properties`](src/main/resources/application.properties). Mật khẩu database không được ghi trong file, nên bắt buộc đặt `SPRING_DATASOURCE_PASSWORD`. Các biến khác dùng khi cần ghi đè giá trị mặc định:
+Cấu hình nằm trong [`application.properties`](src/main/resources/application.properties). Mật khẩu database không được ghi trong file, nên bắt buộc đặt `SPRING_DATASOURCE_PASSWORD` hoặc ghi trong `secrets.properties`. Các biến khác dùng khi cần ghi đè giá trị mặc định:
 
 | Biến môi trường | Ý nghĩa |
 |---|---|
 | `SPRING_DATASOURCE_URL` | Chuỗi kết nối, mặc định `jdbc:postgresql://localhost:5432/cuahangbansach` |
-| `SPRING_DATASOURCE_USERNAME` | Tài khoản PostgreSQL, mặc định `postgres` |
+| `SPRING_DATASOURCE_USERNAME` | Tài khoản PostgreSQL, mặc định `tvaitinnovationcenter` |
 | `SPRING_DATASOURCE_PASSWORD` | Mật khẩu PostgreSQL |
 | `SPRING_MAIL_USERNAME` | Địa chỉ Gmail gửi thư |
 | `SPRING_MAIL_PASSWORD` | App Password của Gmail |
+| `PASSWORD_PEPPER` | **Bắt buộc.** Chuỗi bí mật tối thiểu 32 ký tự, trộn vào mật khẩu trước khi băm |
+| `APP_BASE_URL` | Địa chỉ web dùng trong liên kết đặt lại mật khẩu, mặc định `http://localhost:8080` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client để khách đăng nhập bằng Google |
 
-Thay vì biến môi trường, bạn có thể tạo file `secrets.properties` ở thư mục gốc (đã được `.gitignore` loại trừ), ví dụ `spring.mail.password=app-password-cua-ban`.
+Thay vì biến môi trường, bạn có thể tạo file `secrets.properties` ở thư mục gốc (đã được `.gitignore` loại trừ), ví dụ:
+
+```properties
+spring.datasource.password=mat-khau-cua-ban
+password.pepper=chuoi-ngau-nhien-cua-ban
+spring.mail.password=app-password-cua-ban
+google.client-id=client-id-cua-ban
+google.client-secret=client-secret-cua-ban
+```
+
+Mật khẩu được băm bằng Argon2id với salt ngẫu nhiên và pepper. Tạo pepper một lần cho mỗi database:
+
+```bash
+grep -q '^password.pepper=' secrets.properties || printf '\npassword.pepper=%s\n' "$(openssl rand -base64 32)" >> secrets.properties
+```
+
+Giữ một bản sao pepper ở nơi an toàn. Nếu mất hoặc đổi pepper, mọi mật khẩu đã băm sẽ không đăng nhập được nữa. Các máy dùng chung database phải dùng chung pepper.
+
+Để lấy Google client, vào [Google Cloud Console](https://console.cloud.google.com/apis/credentials), tạo OAuth client ID loại **Web application** và thêm Authorized redirect URI `http://localhost:8080/Identity/Guest/Google/Callback`.
+
+Nếu database được tạo từ bản `schema.sql` cũ, chạy thêm [`add_googleid.sql`](database/postgresql/add_googleid.sql) và [`widen_matkhau.sql`](database/postgresql/widen_matkhau.sql).
 
 ### 4. Khởi chạy
 

@@ -19,6 +19,9 @@ import java.util.List;
 public class QLDONHANGAPIController {
 
     @Autowired
+    private AccessService accessService;
+
+    @Autowired
     private ShoppingCartService shoppingCartService;
 
     @Autowired
@@ -61,22 +64,27 @@ public class QLDONHANGAPIController {
     @GetMapping("/{id}")
     //tim don hang cua khach
     public List<PHIEUMUAHANG> GuestnoCast(@PathVariable String id) {
+        accessService.requireGuestOrRole(id, AccessService.ORDER_MANAGER);
         return shoppingCartService.GetListByGuestId(id);
     }
 
     @GetMapping("/madakakuninkganai/{id}")
     public ResponseEntity<PHIEUMUAHANG> findMadakakuninkganai(@PathVariable String id) {
+        accessService.requireGuestOrRole(id, AccessService.ORDER_MANAGER);
         //lay don hang ma chua xac nhan mua hang
         return ResponseEntity.ok((PHIEUMUAHANG) shoppingCartService.GetDH(id));
     }
 
     @GetMapping("/finddh/{id}")
     public ResponseEntity<PHIEUMUAHANG> findDH(@PathVariable String id) {
-        return ResponseEntity.ok((PHIEUMUAHANG) shoppingCartService.GetPMHById(id));
+        PHIEUMUAHANG order = shoppingCartService.GetPMHById(id);
+        accessService.requireOrderAccess(order);
+        return ResponseEntity.ok(order);
     }
 
     @PostMapping("/addcart/{id}")
     public ResponseEntity<String> addCart(@PathVariable String id) {
+        accessService.requireGuestOrRole(id, AccessService.ORDER_MANAGER);
         LocalDateTime dt = LocalDateTime.now();
         PHIEUMUAHANG pmh = new PHIEUMUAHANG();
         pmh.setMaphieumuahang("DH" + dt.getYear() + dt.getMonthValue() + dt.getDayOfMonth() + dt.getHour() + dt.getMinute() + dt.getSecond());
@@ -104,6 +112,7 @@ public class QLDONHANGAPIController {
 
     @PostMapping("/ShoppingCart/Confirm")
     public ResponseEntity<String> CompleteOrder(Model model, @RequestBody @Valid PHIEUMUAHANG pmh) {
+        accessService.requireOrderAccess(shoppingCartService.GetPMHById(pmh.getMaphieumuahang()));
         try {
             PHIEUMUAHANG dh = shoppingCartService.ConfirmOrder(pmh, null);
             KHACH kyaku = dh.getKhach();

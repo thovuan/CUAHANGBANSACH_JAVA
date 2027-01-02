@@ -159,6 +159,32 @@ img {
     cursor: pointer;
 }
 
+.login__divider {
+    margin-bottom: 1rem;
+    font-size: var(--small-font-size);
+    text-align: center;
+}
+
+.login__google,
+.login__google:hover {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    column-gap: .75rem;
+    width: 100%;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background-color: var(--white-color);
+    border-radius: 4rem;
+    color: var(--black-color);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.login__google:hover {
+    background-color: hsl(0, 0%, 93%);
+}
+
 .login__register {
     font-size: var(--small-font-size);
     text-align: center;

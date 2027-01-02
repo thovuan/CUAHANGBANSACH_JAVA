@@ -4,7 +4,9 @@ import com.cuahangbansach.cuahangbansach_java.Exception.UserPassExistedException
 import com.cuahangbansach.cuahangbansach_java.Exception.UserPassNotFoundException;
 import com.cuahangbansach.cuahangbansach_java.Model.KHACH;
 import com.cuahangbansach.cuahangbansach_java.Model.NHANVIEN;
+import com.cuahangbansach.cuahangbansach_java.Model.RawPassword;
 
+import com.cuahangbansach.cuahangbansach_java.Service.PasswordService;
 import com.cuahangbansach.cuahangbansach_java.Service.StaffIdentitySendMailService;
 import com.cuahangbansach.cuahangbansach_java.Service.StaffIdentityService;
 import jakarta.servlet.http.HttpSession;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -38,6 +41,9 @@ public class StaffIdentityController {
 //    private CustomStaffDetailsService customStaffDetailsService;
 
     @Autowired
+    private PasswordService passwordService;
+
+    @Autowired
     private StaffIdentitySendMailService staffIdentitySendMailService;
 
     @Autowired
@@ -56,7 +62,7 @@ public class StaffIdentityController {
 
         NHANVIEN nv = staffIdentityService.FindByUserName(nhanvien.getTendangnhap());
         if (nv != null) {
-            if (Objects.equals(nv.getMatkhau(), nhanvien.getMatkhau())) {
+            if (passwordService.matches(nhanvien.getMatkhau(), nv.getMatkhau())) {
                 httpSession.setAttribute("nv", nv);
                 return "redirect:/NeoHome/Index";
             }
@@ -76,7 +82,7 @@ public class StaffIdentityController {
     }
 
     @PostMapping("/Identity/Admin/Register")
-    public String Register(@RequestBody @Valid @ModelAttribute("nv") NHANVIEN nhanvien, @RequestParam("image") MultipartFile multipartFile, Model model, BindingResult bindingResult) {
+    public String Register(@RequestBody @Validated(RawPassword.class) @ModelAttribute("nv") NHANVIEN nhanvien, BindingResult bindingResult, @RequestParam("image") MultipartFile multipartFile, Model model) {
 
         if (bindingResult.hasErrors()) {
             return "/Identity/Admin/Register";
@@ -96,7 +102,7 @@ public class StaffIdentityController {
         nv.setTennhanvien(nhanvien.getTennhanvien());
         nv.setEmail(nhanvien.getEmail());
         nv.setTendangnhap(nhanvien.getTendangnhap());
-        nv.setMatkhau(nhanvien.getMatkhau());
+        nv.setMatkhau(passwordService.hash(nhanvien.getMatkhau()));
 
         //them anh
         String fileName = StringUtils.cleanPath(multipartFile.getOriginalFilename());
@@ -129,7 +135,10 @@ public class StaffIdentityController {
 
     @PostMapping("/Identity/Admin/UploadAvatar")
     public String UploadAvatar(Model model, @RequestParam("image")MultipartFile multipartFile) {
-        NHANVIEN nv = (NHANVIEN) httpSession.getAttribute("nv");
+        NHANVIEN current = (NHANVIEN) httpSession.getAttribute("nv");
+        if (current == null) return "redirect:/Identity/Admin/Login";
+        // Đọc lại từ database để không ghi đè mật khẩu mới bằng bản cũ trong phiên
+        NHANVIEN nv = staffIdentityService.FindByUserName(current.getTendangnhap());
 
         String fileName = StringUtils.cleanPath(multipartFile.getOriginalFilename());
         //System.out.println(fileName);
@@ -137,6 +146,7 @@ public class StaffIdentityController {
         try {
 
             NHANVIEN save = staffIdentityService.Save(nv);
+            httpSession.setAttribute("nv", save);
 
             String uploadDir = "./src/main/resources/static/StaffAvatar/" + save.getManhanvien();
             Path uploadPath =  Paths.get(uploadDir);
@@ -177,16 +187,16 @@ public class StaffIdentityController {
     }
 
     @PostMapping("/Identity/Admin/ChangePassword")
-    public String ChangePassword(Model model, @RequestBody @Valid @ModelAttribute("user")NHANVIEN nhanvien, BindingResult bindingResult) {
+    public String ChangePassword(Model model, @RequestBody @Validated(RawPassword.class) @ModelAttribute("user")NHANVIEN nhanvien, BindingResult bindingResult) {
 
         if (bindingResult.hasErrors()) {
           return "/Identity/Admin/ChangePassword";
        }
 
         NHANVIEN nv = staffIdentityService.FindByUserName(nhanvien.getTendangnhap());
-        if (nv != null) {
+        if (nv != null && passwordService.matches(nhanvien.getOldpass(), nv.getMatkhau())) {
             if (Objects.equals(nhanvien.getRetypedpass(), nhanvien.getMatkhau())) {
-                nv.setMatkhau(nhanvien.getMatkhau());
+                nv.setMatkhau(passwordService.hash(nhanvien.getMatkhau()));
 
                 try {
                     staffIdentityService.Update(nv);
@@ -205,7 +215,7 @@ public class StaffIdentityController {
             return "/Identity/Admin/ChangePassword";
         }
         //else throw new UserPassNotFoundException("Tài khoản khong tim thay");
-        model.addAttribute("errorMessage", "Tài khoản khong tim thay");
+        model.addAttribute("errorMessage", "Tài khoản hoặc mật khẩu hiện tại không đúng");
         return "/Identity/Admin/ChangePassword";
     }
 
